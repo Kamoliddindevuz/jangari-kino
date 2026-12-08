@@ -55,7 +55,7 @@ class Database:
                 invite_link TEXT NOT NULL
             )
         """)
-               self.cursor.execute("""
+        self.cursor.execute("""
             CREATE TABLE IF NOT EXISTS join_requests (
                 channel_id INTEGER NOT NULL,
                 user_id INTEGER NOT NULL,
