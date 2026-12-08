@@ -24,6 +24,8 @@ from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError
 
 from config import BOT_TOKEN, ADMINS, STORAGE_CHANNEL_ID, DB_NAME
 
+import os
+from aiohttp import web
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
@@ -701,6 +703,17 @@ async def handle_movie_code(message: Message, bot: Bot):
 
 
 # ==================== ISHGA TUSHIRISH ====================
+async def health_check(request):
+    return web.Response(text="OK")
+
+async def start_web_server():
+    app = web.Application()
+    app.router.add_get("/", health_check)
+    runner = web.AppRunner(app)
+    await runner.setup()
+    port = int(os.environ.get("PORT", 10000))
+    site = web.TCPSite(runner, "0.0.0.0", port)
+    await site.start()
 async def main():
     bot = Bot(
         token=BOT_TOKEN,
@@ -711,8 +724,8 @@ async def main():
 
     await bot.delete_webhook(drop_pending_updates=True)
     logger.info("Kino bot ishga tushdi...")
+    await start_web_server() 
     await dp.start_polling(bot)
-
 
 if __name__ == "__main__":
     asyncio.run(main())
