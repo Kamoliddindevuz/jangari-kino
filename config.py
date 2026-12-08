@@ -1,0 +1,6 @@
+import os
+
+BOT_TOKEN = os.getenv("9282698092:AAFBkPh92WxqQYxG_4YRWgU9dqtwLQP2bNQ", "8295783400")
+ADMINS = [123456789]
+STORAGE_CHANNEL_ID = 0
+DB_NAME = "kino_bot.db"
