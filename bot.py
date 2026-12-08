@@ -63,7 +63,7 @@ class Database:
                 PRIMARY KEY (channel_id, user_id)
             )
         """)
-               self.cursor.execute("""
+        self.cursor.execute("""
             CREATE TABLE IF NOT EXISTS movies (
                 code TEXT PRIMARY KEY,
                 file_id TEXT NOT NULL,
@@ -109,14 +109,14 @@ class Database:
     # --- Channels ---
     def add_channel(self, channel_id: int, title: str, invite_link: str) -> bool:
         try:
-            self.cursor.execute("""
+        self.cursor.execute("""
                 INSERT INTO channels (channel_id, title, invite_link)
                 VALUES (?, ?, ?)
                 ON CONFLICT(channel_id) DO UPDATE SET
                     title = excluded.title,
                     invite_link = excluded.invite_link
             """, (channel_id, title, invite_link))
-            self.conn.commit()
+        self.conn.commit()
             return True
         except Exception as e:
             logger.error(f"Kanal qo'shishda xato: {e}")
@@ -142,7 +142,7 @@ class Database:
                     file_id = excluded.file_id,
                     caption = excluded.caption
             """, (clean_code, file_id, caption))
-            self.conn.commit()
+        self.conn.commit()
             return True
         except Exception as e:
             logger.error(f"Kino qo'shishda xato: {e}")
