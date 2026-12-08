@@ -14,6 +14,7 @@ from aiogram.fsm.storage.memory import MemoryStorage
 from aiogram.types import (
     Message,
     CallbackQuery,
+    ChatJoinRequest,
     InlineKeyboardMarkup,
     InlineKeyboardButton,
     ReplyKeyboardMarkup,
@@ -54,7 +55,15 @@ class Database:
                 invite_link TEXT NOT NULL
             )
         """)
-        self.cursor.execute("""
+               self.cursor.execute("""
+            CREATE TABLE IF NOT EXISTS join_requests (
+                channel_id INTEGER NOT NULL,
+                user_id INTEGER NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY (channel_id, user_id)
+            )
+        """)
+               self.cursor.execute("""
             CREATE TABLE IF NOT EXISTS movies (
                 code TEXT PRIMARY KEY,
                 file_id TEXT NOT NULL,
@@ -65,7 +74,20 @@ class Database:
         """)
         self.conn.commit()
 
-    # --- Users ---
+    def add_join_request(self, channel_id: int, user_id: int):
+        self.cursor.execute(
+            "INSERT OR IGNORE INTO join_requests (channel_id, user_id) VALUES (?, ?)",
+            (channel_id, user_id),
+        )
+        self.conn.commit()
+
+    def has_join_request(self, channel_id: int, user_id: int) -> bool:
+        self.cursor.execute(
+            "SELECT 1 FROM join_requests WHERE channel_id = ? AND user_id = ?",
+            (channel_id, user_id),
+        )
+        return self.cursor.fetchone() is not None
+ # --- Users ---
     def add_user(self, user_id: int, username: str, full_name: str):
         self.cursor.execute("""
             INSERT INTO users (user_id, username, full_name)
@@ -224,13 +246,15 @@ async def get_unsubscribed_channels(bot: Bot, user_id: int) -> List[Tuple[int, s
         try:
             member = await bot.get_chat_member(chat_id=ch_id, user_id=user_id)
             if member.status not in allowed_statuses:
-                not_subscribed.append((ch_id, title, link))
+                                       if db.has_join_request(ch_id, user_id):
+                        continue
+
+           not_subscribed.append((ch_id, title, link))
         except Exception as e:
             logger.warning(f"Kanalni tekshirishda xato ({ch_id}): {e}")
             # Agar bot kanalda admin bo'lmasa yoki noto'g'ri ID bo'lsa,
             # foydalanuvchi tiqilib qolmasligi uchun logga yozamiz
             continue
-
     return not_subscribed
 
 
@@ -281,6 +305,9 @@ async def send_movie_to_user(bot: Bot, chat_id: int, code: str) -> bool:
 # ==================== ROUTER VA HANDLERLAR ====================
 router = Router()
 
+@router.chat_join_request()
+async def on_join_request(event: ChatJoinRequest):
+    db.add_join_request(event.chat.id, event.from_user.id)
 
 @router.message(CommandStart())
 async def cmd_start(message: Message, bot: Bot, state: FSMContext):
@@ -725,7 +752,11 @@ async def main():
     await bot.delete_webhook(drop_pending_updates=True)
     logger.info("Kino bot ishga tushdi...")
     await start_web_server() 
-    await dp.start_polling(bot)
+        await dp.start_polling(
+        bot,
+        allowed_updates=dp.resolve_used_update_types(),
+    )
+
 
 if __name__ == "__main__":
     asyncio.run(main())
